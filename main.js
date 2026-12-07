@@ -110,7 +110,7 @@ const DEFAULTS = {
   mode: 'voice', // 'voice' = follow my voice, 'talk' = scroll while I talk
   model: 'large-v3-turbo-q5_0', gpu: true, mic: '', sensitivity: 0.5, speed: 2.5,
   fontSize: 24, barWidth: 640, lines: 3, fullScreenLayout: 'center', highlight: '#ffd60a', display: 0, hideFromCapture: true,
-  remote: false, remotePort: 7373, lang: 'en',
+  remote: false, remotePort: 7373, lang: 'en', language: 'en',
   keys: {
     toggle: 'CommandOrControl+Shift+Space', back: 'CommandOrControl+Shift+Up', forward: 'CommandOrControl+Shift+Down',
     faster: 'CommandOrControl+Shift+Right', slower: 'CommandOrControl+Shift+Left', hide: 'CommandOrControl+Shift+H',
@@ -124,6 +124,7 @@ function fixSettings(s) {
   for (const k in DEFAULTS) if (typeof s[k] !== typeof DEFAULTS[k]) s[k] = DEFAULTS[k]
   if (!MODELS.includes(s.model)) s.model = DEFAULTS.model
   if (s.mode !== 'voice' && s.mode !== 'talk') s.mode = DEFAULTS.mode
+  if (!['en', 'zh-CN'].includes(s.language)) s.language = DEFAULTS.language
   if (!['center', 'wide'].includes(s.fullScreenLayout)) s.fullScreenLayout = DEFAULTS.fullScreenLayout
   if (!Number.isInteger(s.remotePort) || s.remotePort < 1024 || s.remotePort > 65535) s.remotePort = DEFAULTS.remotePort
   return s
@@ -195,7 +196,7 @@ function barBounds() {
 function placeBar() {
   if (!bar) return
   const { top, ...bounds } = barBounds()
-  bar.setBounds(bounds)
+  if (!bar.isFullScreen()) bar.setBounds(bounds)
   bar.webContents.send('settings', { settings, top })
 }
 
@@ -212,7 +213,7 @@ function openBar() {
   b.setContentProtection(settings.hideFromCapture)
   b.loadFile(path.join(dir, 'src/bar.html'))
   b.on('enter-full-screen', () => b.webContents.send('display-mode', true))
-  b.on('leave-full-screen', () => b.webContents.send('display-mode', false))
+  b.on('leave-full-screen', () => { b.webContents.send('display-mode', false); placeBar() })
   b.once('ready-to-show', () => b.showInactive())
   b.on('closed', () => { if (bar === b) { bar = null; stopSession() } })
   // A crashed bar reloads where it was (bar:init sends barState.pos); a second crash within 10 s ends the session.
@@ -374,7 +375,7 @@ let server = null, remoteError = ''
 const token = crypto.randomBytes(12).toString('hex')
 const clients = new Set()
 
-const remoteScript = () => ({ type: 'script', running: !!session, ...session?.script, fontSize: settings.fontSize })
+const remoteScript = () => ({ type: 'script', running: !!session, ...session?.script, fontSize: settings.fontSize, language: settings.language })
 function broadcast(msg) {
   const data = `data: ${JSON.stringify(msg)}\n\n`
   for (const res of clients) res.write(data)
@@ -394,6 +395,7 @@ function startRemote() {
     const url = URL.parse(req.url, 'http://local')
     if (!url) return reply(400, 'text/plain', 'Bad request')
     if (url.pathname === '/script.js') return reply(200, 'text/javascript', fs.readFileSync(path.join(dir, 'src/script.js')))
+    if (url.pathname === '/i18n.js') return reply(200, 'text/javascript', fs.readFileSync(path.join(dir, 'src/i18n.js')))
     if (url.searchParams.get('t') !== token) return reply(403, 'text/plain', 'Scan the QR code in Goldfish again.')
     if (url.pathname === '/') return reply(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(dir, 'src/remote.html')))
     if (url.pathname === '/events') {
@@ -504,6 +506,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   // The engine reloads on next use.
   if ('model' in patch || 'gpu' in patch || ('mode' in patch && settings.mode !== 'voice')) stopEngine('Switching speech model…')
   if ('model' in patch || 'gpu' in patch) gpuFailed = false
+  broadcast(remoteScript())
   return { settings, failed: 'keys' in patch && session ? registerKeys() : [] }
 })
 

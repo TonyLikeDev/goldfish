@@ -50,6 +50,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; bord
 #live.on { color: var(--ok) }
 #live.paused, #live.busy { color: var(--warn) }
 #live.error { color: var(--danger-fg) }
+#language { max-width: 108px; padding: 5px 6px; font-size: 12px }
 
 /* library */
 main { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 0 }

@@ -1,4 +1,5 @@
 import { tokenize, guessLang } from './script.js'
+import { applyLanguage } from './i18n.js'
 
 const api = window.goldfish
 const $ = s => document.querySelector(s)
@@ -14,6 +15,15 @@ const MODELS = {
 const LANGS = 'en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb my bo tl mg as tt haw ln ha ba jw su yue'.split(' ')
 
 let { settings, notices = [] } = await api.invoke('settings')
+const language = $('#language')
+language.value = settings.language ?? 'en'
+applyLanguage(document, language.value)
+const languageObserver = new MutationObserver(() => applyLanguage(document, language.value))
+languageObserver.observe(document.body, { childList: true, characterData: true, subtree: true })
+language.onchange = () => {
+  setSetting({ language: language.value })
+  applyLanguage(document, language.value)
+}
 api.on('notice', notice)
 let scripts = await api.invoke('library')
 let models = await api.invoke('models')
@@ -66,8 +76,8 @@ function renderList() {
   $('#list').replaceChildren(...scripts.map(s => {
     const b = button('', () => select(s)), li = document.createElement('li')
     if (s === current) b.ariaCurrent = 'true'
-    b.append(Object.assign(document.createElement('b'), { textContent: s.title || 'Untitled script' }),
-      Object.assign(document.createElement('small'), { textContent: s.text.trim().slice(0, 80) || 'Empty' }))
+    b.append(Object.assign(document.createElement('b'), { textContent: s.title || (language.value === 'zh-CN' ? '未命名脚本' : 'Untitled script') }),
+      Object.assign(document.createElement('small'), { textContent: s.text.trim().slice(0, 80) || (language.value === 'zh-CN' ? '空' : 'Empty') }))
     li.append(b)
     return li
   }))
@@ -137,7 +147,10 @@ $('#new').onclick = () => {
   $('#title').focus()
 }
 $('#delete').onclick = async () => {
-  if (!confirm(`Delete “${current.title || 'Untitled script'}”?`)) return
+  const prompt = language.value === 'zh-CN'
+    ? `确定删除“${current.title || '未命名脚本'}”吗？`
+    : `Delete “${current.title || 'Untitled script'}”?`
+  if (!confirm(prompt)) return
   const s = current
   stale = null // a pending language guess would save it again
   await api.invoke('library:delete', s.id)
