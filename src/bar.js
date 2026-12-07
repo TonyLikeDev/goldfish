@@ -29,6 +29,7 @@ function applyStyle() {
   document.body.classList.toggle('one-line', settings.lines === 1) // no "more below" fade over the only line
   document.body.classList.toggle('wide-layout', settings.fullScreenLayout === 'wide')
   document.body.classList.toggle('fullscreen', fullscreen)
+  $('exit-fullscreen').textContent = fullscreen ? 'Exit full screen ×' : 'Full screen ⛶'
   shown = -1
 }
 

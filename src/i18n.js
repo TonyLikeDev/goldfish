@@ -24,7 +24,7 @@ const zh = {
   'Speech model ready. Press Start and begin reading.': '语音模型已就绪。点击“开始”并开始朗读。',
   'Listening': '正在聆听', 'Hearing you': '正在识别', 'Paused': '已暂停',
   'Connecting…': '正在连接…', 'Press Start in Goldfish to begin.': '请在 Goldfish 中点击“开始”。',
-  'Exit full screen ×': '退出全屏 ×', 'Exit full screen': '退出全屏',
+  'Exit full screen ×': '退出全屏 ×', 'Exit full screen': '退出全屏', 'Full screen ⛶': '进入全屏 ⛶',
   'Reconnecting to Goldfish…': '正在重新连接 Goldfish…', 'Goldfish restarted or this link expired. Scan the QR code in Goldfish again.': 'Goldfish 已重启或链接已过期，请重新扫描应用中的二维码。',
   'Back one line': '后退一行', 'Pause or resume': '暂停或继续', 'Start': '开始', 'Pause': '暂停',
   'These shortcuts are used by another app:': '这些快捷键已被其他应用占用：',

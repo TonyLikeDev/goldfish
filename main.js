@@ -13,7 +13,7 @@ import { guessLang } from './src/script.js'
 const dir = import.meta.dirname
 const preload = path.join(dir, 'preload.cjs')
 const isMac = process.platform === 'darwin'
-let win = null, bar = null, session = null, barState = {}, exiting = false
+let win = null, bar = null, session = null, barState = {}, exiting = false, fullScreenRequested = false
 
 // Errors are only logged, so no error box can freeze the app (or show in a screen share) mid-talk.
 // Before the main window exists, an error means Goldfish couldn't start: say so and quit.
@@ -196,15 +196,16 @@ function barBounds() {
 function placeBar() {
   if (!bar) return
   const { top, ...bounds } = barBounds()
-  if (!bar.isFullScreen()) bar.setBounds(bounds)
+  if (!fullScreenRequested && !bar.isFullScreen()) bar.setBounds(bounds)
   bar.webContents.send('settings', { settings, top })
 }
 
 function openBar() {
+  fullScreenRequested = false
   const { top, ...bounds } = barBounds()
   const b = bar = new BrowserWindow({
     ...bounds, frame: false, transparent: true, resizable: false, movable: false, minimizable: false,
-    maximizable: false, fullscreenable: true, skipTaskbar: true, hasShadow: false, focusable: false,
+    maximizable: false, fullscreenable: true, skipTaskbar: true, hasShadow: false, focusable: true,
     alwaysOnTop: true, show: false,
     webPreferences: { preload, backgroundThrottling: false },
   })
@@ -212,8 +213,17 @@ function openBar() {
   b.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   b.setContentProtection(settings.hideFromCapture)
   b.loadFile(path.join(dir, 'src/bar.html'))
-  b.on('enter-full-screen', () => { b.setFocusable(true); b.webContents.send('display-mode', true) })
-  b.on('leave-full-screen', () => { b.setFocusable(false); b.webContents.send('display-mode', false); placeBar() })
+  b.on('enter-full-screen', () => { fullScreenRequested = true; b.webContents.send('display-mode', true) })
+  b.on('leave-full-screen', () => {
+    fullScreenRequested = false
+    if (isMac) {
+      b.setAlwaysOnTop(true, 'screen-saver')
+      b.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+      app.dock?.show()
+    }
+    b.webContents.send('display-mode', false)
+    placeBar()
+  })
   b.once('ready-to-show', () => {
     b.webContents.send('display-mode', b.isFullScreen())
     if (b.isFullScreen()) { b.show(); b.focus() }
@@ -287,11 +297,15 @@ function registerKeys() {
 function command(name) {
   if (!bar) return
   if (name === 'fullscreen') {
-    if (bar.isFullScreen()) return bar.setFullScreen(false)
-    bar.setFocusable(true)
-    bar.setFullScreen(true)
+    if (fullScreenRequested || bar.isFullScreen()) return bar.setFullScreen(false)
+    fullScreenRequested = true
+    if (isMac) {
+      bar.setAlwaysOnTop(false)
+      bar.setVisibleOnAllWorkspaces(false)
+    }
     bar.show()
     bar.focus()
+    bar.setFullScreen(true)
     return
   }
   if (name === 'hide') return bar.isVisible() ? bar.hide() : bar.showInactive()
@@ -592,7 +606,7 @@ async function downloadModel(name) {
 // The bar asks for its script (and where to resume after a crash), then streams audio windows here for transcription.
 ipcMain.handle('bar:init', () => ({
   script: session?.script, settings, top: barBounds().top, pos: barState.pos ?? 0,
-  fullscreen: !!bar?.isFullScreen(),
+  fullscreen: fullScreenRequested || !!bar?.isFullScreen(),
   testAudio: process.env.GOLDFISH_TEST_AUDIO ? fs.readFileSync(process.env.GOLDFISH_TEST_AUDIO) : null,
 }))
 ipcMain.handle('engine:ready', () => ensureEngine())

@@ -25,13 +25,13 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   #status.error { color: #ff6961 }
   #status:not(:empty) ~ #progress { display: none }
-  #fullscreen-controls { display: none; position: absolute; z-index: 2; top: 20px; right: 24px }
+  #fullscreen-controls { position: absolute; z-index: 2; top: 12px; right: 16px }
   #exit-fullscreen { padding: 9px 14px; border: 1px solid rgb(255 255 255 / .2); border-radius: 8px;
     background: rgb(48 48 52 / .92); color: #fff; font: 500 14px/1.2 system-ui, sans-serif; cursor: pointer }
   #exit-fullscreen:hover { background: #55555a }
   body.fullscreen, body.fullscreen #bar { background: #09090b }
   body.fullscreen #bar { border-radius: 0 }
-  body.fullscreen #fullscreen-controls { display: block }
+  body.fullscreen #fullscreen-controls { top: 20px; right: 24px }
   body.fullscreen #view { top: 14vh; bottom: 14vh; left: 5vw; right: 5vw; width: min(90vw, var(--width)); margin-inline: auto;
     mask-image: linear-gradient(#000, #000 90%, transparent) }
   body.fullscreen.wide-layout #view { width: min(94vw, calc(var(--width) * 1.6)) }
