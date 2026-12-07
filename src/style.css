@@ -22,6 +22,7 @@ button:hover { background: var(--hover) }
 button.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 600; padding: 7px 18px }
 button.primary:hover { background: var(--accent-strong) }
 button.primary.stop { background: var(--danger); color: #fff }
+button:disabled { cursor: default; opacity: .45 }
 button.ghost { border-color: transparent; background: none; color: var(--muted) }
 button.ghost:hover { color: var(--text); background: var(--hover) }
 button.danger:hover { color: var(--danger-fg) }

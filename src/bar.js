@@ -20,8 +20,10 @@ function applyStyle() {
   const s = document.documentElement.style
   s.setProperty('--font', `${settings.fontSize}px`)
   s.setProperty('--hl', settings.highlight)
+  s.setProperty('--width', `${settings.barWidth}px`)
   s.setProperty('--top', `${top}px`)
   document.body.classList.toggle('one-line', settings.lines === 1) // no "more below" fade over the only line
+  document.body.classList.toggle('wide-layout', settings.fullScreenLayout === 'wide')
   shown = -1
 }
 
@@ -106,6 +108,7 @@ api.on('cmd', name => {
   }
 })
 api.on('settings', s => { ({ settings, top } = s); applyStyle() })
+api.on('display-mode', full => document.body.classList.toggle('fullscreen', full))
 
 let wheel = 0
 addEventListener('wheel', e => {

@@ -226,9 +226,11 @@ $('#start').onclick = async () => {
   else if (r.warning) banner(r.warning, 'warn')
   else banner('')
 }
+$('#fullscreen').onclick = () => api.invoke('session:fullscreen')
 
 api.on('session', s => {
   running = s.running
+  $('#fullscreen').disabled = !running
   $('#start').textContent = running ? 'Stop' : 'Start'
   $('#start').classList.toggle('stop', running)
   $('#live').hidden = !running

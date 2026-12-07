@@ -25,6 +25,15 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   #status.error { color: #ff6961 }
   #status:not(:empty) ~ #progress { display: none }
+  body.fullscreen, body.fullscreen #bar { background: #09090b }
+  body.fullscreen #bar { border-radius: 0 }
+  body.fullscreen #view { top: 14vh; bottom: 14vh; left: 5vw; right: 5vw; width: min(90vw, var(--width)); margin-inline: auto;
+    mask-image: linear-gradient(#000, #000 90%, transparent) }
+  body.fullscreen.wide-layout #view { width: min(94vw, calc(var(--width) * 1.6)) }
+  body.fullscreen #text { line-height: 1.55; font-weight: 600 }
+  body.fullscreen #status { bottom: 18px; font-size: 14px }
+  body.fullscreen #dot { bottom: 20px; right: 20px }
+  body.fullscreen #progress { bottom: 0 }
 </style>
 </head>
 <body>

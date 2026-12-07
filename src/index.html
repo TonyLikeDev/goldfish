@@ -24,6 +24,7 @@
     <button id="gear" class="icon" title="Settings" aria-label="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg>
     </button>
+    <button id="fullscreen" title="Toggle fullscreen teleprompter (⌘⇧F)" aria-label="Toggle fullscreen teleprompter" disabled>Fullscreen</button>
     <button id="start" class="primary">Start</button>
   </div>
 </header>
@@ -71,6 +72,7 @@
     <h3>Bar</h3>
     <label class="row">Text size <span><input type="range" min="16" max="44" step="1" data-key="fontSize"><output></output></span></label>
     <label class="row">Width <span><input type="range" min="360" max="1200" step="20" data-key="barWidth"><output></output></span></label>
+    <label class="row">Full-screen layout <select data-key="fullScreenLayout"><option value="center">Centered</option><option value="wide">Wide</option></select></label>
     <label class="row">Lines <span><input type="range" min="1" max="8" step="1" data-key="lines"><output></output></span></label>
     <label class="row">Highlight color <input type="color" data-key="highlight"></label>
     <label class="row">Screen <select data-key="display"></select></label>
@@ -81,6 +83,7 @@
     <label class="row">Pause / resume <input class="key" data-shortcut="toggle" readonly></label>
     <label class="row">Back one line <input class="key" data-shortcut="back" readonly></label>
     <label class="row">Forward one line <input class="key" data-shortcut="forward" readonly></label>
+    <label class="row">Toggle full screen <input class="key" data-shortcut="fullscreen" readonly></label>
     <label class="row">Faster <input class="key" data-shortcut="faster" readonly></label>
     <label class="row">Slower <input class="key" data-shortcut="slower" readonly></label>
     <label class="row">Hide / show bar <input class="key" data-shortcut="hide" readonly></label>

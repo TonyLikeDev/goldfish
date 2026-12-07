@@ -109,11 +109,12 @@ const MODELS = ['large-v3-turbo-q5_0', 'small-q5_1', 'base-q5_1']
 const DEFAULTS = {
   mode: 'voice', // 'voice' = follow my voice, 'talk' = scroll while I talk
   model: 'large-v3-turbo-q5_0', gpu: true, mic: '', sensitivity: 0.5, speed: 2.5,
-  fontSize: 24, barWidth: 640, lines: 3, highlight: '#ffd60a', display: 0, hideFromCapture: true,
+  fontSize: 24, barWidth: 640, lines: 3, fullScreenLayout: 'center', highlight: '#ffd60a', display: 0, hideFromCapture: true,
   remote: false, remotePort: 7373, lang: 'en',
   keys: {
     toggle: 'CommandOrControl+Shift+Space', back: 'CommandOrControl+Shift+Up', forward: 'CommandOrControl+Shift+Down',
     faster: 'CommandOrControl+Shift+Right', slower: 'CommandOrControl+Shift+Left', hide: 'CommandOrControl+Shift+H',
+    fullscreen: 'CommandOrControl+Shift+F',
   },
 }
 // Hand edits, older and newer versions can leave values this version can't use: those get the default.
@@ -123,6 +124,7 @@ function fixSettings(s) {
   for (const k in DEFAULTS) if (typeof s[k] !== typeof DEFAULTS[k]) s[k] = DEFAULTS[k]
   if (!MODELS.includes(s.model)) s.model = DEFAULTS.model
   if (s.mode !== 'voice' && s.mode !== 'talk') s.mode = DEFAULTS.mode
+  if (!['center', 'wide'].includes(s.fullScreenLayout)) s.fullScreenLayout = DEFAULTS.fullScreenLayout
   if (!Number.isInteger(s.remotePort) || s.remotePort < 1024 || s.remotePort > 65535) s.remotePort = DEFAULTS.remotePort
   return s
 }
@@ -201,14 +203,16 @@ function openBar() {
   const { top, ...bounds } = barBounds()
   const b = bar = new BrowserWindow({
     ...bounds, frame: false, transparent: true, resizable: false, movable: false, minimizable: false,
-    maximizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, focusable: false,
-    alwaysOnTop: true, show: false, type: isMac ? 'panel' : undefined,
+    maximizable: false, fullscreenable: true, skipTaskbar: true, hasShadow: false, focusable: false,
+    alwaysOnTop: true, show: false,
     webPreferences: { preload, backgroundThrottling: false },
   })
   b.setAlwaysOnTop(true, 'screen-saver') // above fullscreen slideshows
   b.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   b.setContentProtection(settings.hideFromCapture)
   b.loadFile(path.join(dir, 'src/bar.html'))
+  b.on('enter-full-screen', () => b.webContents.send('display-mode', true))
+  b.on('leave-full-screen', () => b.webContents.send('display-mode', false))
   b.once('ready-to-show', () => b.showInactive())
   b.on('closed', () => { if (bar === b) { bar = null; stopSession() } })
   // A crashed bar reloads where it was (bar:init sends barState.pos); a second crash within 10 s ends the session.
@@ -277,6 +281,7 @@ function registerKeys() {
 
 function command(name) {
   if (!bar) return
+  if (name === 'fullscreen') return bar.setFullScreen(!bar.isFullScreen())
   if (name === 'hide') return bar.isVisible() ? bar.hide() : bar.showInactive()
   bar.webContents.send('cmd', name)
 }
@@ -538,6 +543,7 @@ ipcMain.handle('library:import', async (_e, paths) => {
 
 ipcMain.handle('session:start', (_e, id) => startSession(id))
 ipcMain.handle('session:stop', () => stopSession())
+ipcMain.handle('session:fullscreen', () => command('fullscreen'))
 
 ipcMain.handle('models', () => Object.fromEntries(MODELS.map(m => [m, fs.existsSync(modelPath(m))])))
 const downloads = new Map() // model name -> its download, so asking twice doesn't start it twice
