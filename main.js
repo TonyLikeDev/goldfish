@@ -212,9 +212,13 @@ function openBar() {
   b.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   b.setContentProtection(settings.hideFromCapture)
   b.loadFile(path.join(dir, 'src/bar.html'))
-  b.on('enter-full-screen', () => b.webContents.send('display-mode', true))
-  b.on('leave-full-screen', () => { b.webContents.send('display-mode', false); placeBar() })
-  b.once('ready-to-show', () => b.showInactive())
+  b.on('enter-full-screen', () => { b.setFocusable(true); b.webContents.send('display-mode', true) })
+  b.on('leave-full-screen', () => { b.setFocusable(false); b.webContents.send('display-mode', false); placeBar() })
+  b.once('ready-to-show', () => {
+    b.webContents.send('display-mode', b.isFullScreen())
+    if (b.isFullScreen()) { b.show(); b.focus() }
+    else b.showInactive()
+  })
   b.on('closed', () => { if (bar === b) { bar = null; stopSession() } })
   // A crashed bar reloads where it was (bar:init sends barState.pos); a second crash within 10 s ends the session.
   let crashedAt = 0
@@ -282,7 +286,14 @@ function registerKeys() {
 
 function command(name) {
   if (!bar) return
-  if (name === 'fullscreen') return bar.setFullScreen(!bar.isFullScreen())
+  if (name === 'fullscreen') {
+    if (bar.isFullScreen()) return bar.setFullScreen(false)
+    bar.setFocusable(true)
+    bar.setFullScreen(true)
+    bar.show()
+    bar.focus()
+    return
+  }
   if (name === 'hide') return bar.isVisible() ? bar.hide() : bar.showInactive()
   bar.webContents.send('cmd', name)
 }
@@ -581,6 +592,7 @@ async function downloadModel(name) {
 // The bar asks for its script (and where to resume after a crash), then streams audio windows here for transcription.
 ipcMain.handle('bar:init', () => ({
   script: session?.script, settings, top: barBounds().top, pos: barState.pos ?? 0,
+  fullscreen: !!bar?.isFullScreen(),
   testAudio: process.env.GOLDFISH_TEST_AUDIO ? fs.readFileSync(process.env.GOLDFISH_TEST_AUDIO) : null,
 }))
 ipcMain.handle('engine:ready', () => ensureEngine())

@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const RATE = 16000, RING = RATE * 8, WINDOW = RATE * 6 // mic buffer, and the audio Whisper hears each time
 
-let { script, settings, top, testAudio, pos = 0 } = await api.invoke('bar:init') // pos: where a restarted bar resumes
+let { script, settings, top, testAudio, pos = 0, fullscreen = false } = await api.invoke('bar:init') // pos: where a restarted bar resumes
 applyLanguage(document, settings.language)
 const languageObserver = new MutationObserver(() => applyLanguage(document, settings.language))
 languageObserver.observe(document.body, { childList: true, characterData: true, subtree: true })
@@ -28,6 +28,7 @@ function applyStyle() {
   s.setProperty('--top', `${top}px`)
   document.body.classList.toggle('one-line', settings.lines === 1) // no "more below" fade over the only line
   document.body.classList.toggle('wide-layout', settings.fullScreenLayout === 'wide')
+  document.body.classList.toggle('fullscreen', fullscreen)
   shown = -1
 }
 
@@ -112,7 +113,15 @@ api.on('cmd', name => {
   }
 })
 api.on('settings', s => { ({ settings, top } = s); applyStyle(); applyLanguage(document, settings.language) })
-api.on('display-mode', full => document.body.classList.toggle('fullscreen', full))
+api.on('display-mode', full => { fullscreen = full; applyStyle() })
+
+$('exit-fullscreen').onclick = () => api.invoke('session:fullscreen')
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && fullscreen) {
+    e.preventDefault()
+    api.invoke('session:fullscreen')
+  }
+})
 
 let wheel = 0
 addEventListener('wheel', e => {
