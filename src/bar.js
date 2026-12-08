@@ -1,11 +1,15 @@
 import { tokenize, locate, normalize } from './script.js'
+import { applyLanguage } from './i18n.js'
 
 const api = window.goldfish
 const $ = id => document.getElementById(id)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const RATE = 16000, RING = RATE * 8, WINDOW = RATE * 6 // mic buffer, and the audio Whisper hears each time
 
-let { script, settings, top, testAudio, pos = 0 } = await api.invoke('bar:init') // pos: where a restarted bar resumes
+let { script, settings, top, testAudio, pos = 0, fullscreen = false } = await api.invoke('bar:init') // pos: where a restarted bar resumes
+applyLanguage(document, settings.language)
+const languageObserver = new MutationObserver(() => applyLanguage(document, settings.language))
+languageObserver.observe(document.body, { childList: true, characterData: true, subtree: true })
 let idx, spans = [], wordPart = [], playing = true, shown = -1
 
 // Status line, also shown in the main window. Speech engine news only matters in voice mode,
@@ -20,13 +24,17 @@ function applyStyle() {
   const s = document.documentElement.style
   s.setProperty('--font', `${settings.fontSize}px`)
   s.setProperty('--hl', settings.highlight)
+  s.setProperty('--width', `${settings.barWidth}px`)
   s.setProperty('--top', `${top}px`)
   document.body.classList.toggle('one-line', settings.lines === 1) // no "more below" fade over the only line
+  document.body.classList.toggle('wide-layout', settings.fullScreenLayout === 'wide')
+  document.body.classList.toggle('fullscreen', fullscreen)
+  $('exit-fullscreen').textContent = fullscreen ? 'Exit full screen ×' : 'Full screen ⛶'
   shown = -1
 }
 
 function render() {
-  if (script.lang && script.lang !== 'auto') document.documentElement.lang = script.lang // right font for kanji
+  if (script.lang && script.lang !== 'auto') $('text').lang = script.lang // right font for kanji without changing the interface language
   idx = tokenize(script.text, script.lang)
   const frag = document.createDocumentFragment()
   idx.parts.forEach((p, i) => {
@@ -105,7 +113,17 @@ api.on('cmd', name => {
     api.invoke('settings:set', { speed: settings.speed })
   }
 })
-api.on('settings', s => { ({ settings, top } = s); applyStyle() })
+api.on('settings', s => { ({ settings, top } = s); applyStyle(); applyLanguage(document, settings.language) })
+api.on('display-mode', full => { fullscreen = full; applyStyle() })
+
+$('exit-fullscreen').onclick = () => api.invoke('session:fullscreen')
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    api.invoke('session:stop')
+  }
+})
+$('stop-prompter').onclick = () => api.invoke('session:stop')
 
 let wheel = 0
 addEventListener('wheel', e => {

@@ -13,7 +13,7 @@ import { guessLang } from './src/script.js'
 const dir = import.meta.dirname
 const preload = path.join(dir, 'preload.cjs')
 const isMac = process.platform === 'darwin'
-let win = null, bar = null, session = null, barState = {}, exiting = false
+let win = null, bar = null, session = null, barState = {}, exiting = false, fullScreenRequested = false
 
 // Errors are only logged, so no error box can freeze the app (or show in a screen share) mid-talk.
 // Before the main window exists, an error means Goldfish couldn't start: say so and quit.
@@ -34,6 +34,25 @@ if (!app.requestSingleInstanceLock()) app.quit()
 // ---------- storage: JSON files in the user data folder ----------
 
 const dataFile = name => path.join(app.getPath('userData'), name)
+// The Chinese fork has its own app/user-data identity, but carries over the existing scripts,
+// settings and downloaded speech models once so it can run beside the original Goldfish.app.
+function migrateOriginalProfile() {
+  const target = app.getPath('userData')
+  const source = path.join(app.getPath('appData'), 'Goldfish')
+  if (path.resolve(target) === path.resolve(source)) return
+  fs.mkdirSync(target, { recursive: true })
+  for (const name of ['settings.json', 'settings.json.bak', 'library.json', 'library.json.bak']) {
+    const from = path.join(source, name), to = path.join(target, name)
+    if (!fs.existsSync(to) && fs.existsSync(from)) {
+      try { fs.copyFileSync(from, to) } catch (e) { console.error(`Couldn't migrate ${name}:`, e) }
+    }
+  }
+  const modelsFrom = path.join(source, 'models'), modelsTo = path.join(target, 'models')
+  if (!fs.existsSync(modelsTo) && fs.existsSync(modelsFrom)) {
+    try { fs.symlinkSync(modelsFrom, modelsTo, 'dir') } catch (e) { console.error("Couldn't migrate speech models:", e) }
+  }
+}
+migrateOriginalProfile()
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 let notices = [] // for the editor's banner, held until it asks for its settings
 
@@ -109,11 +128,12 @@ const MODELS = ['large-v3-turbo-q5_0', 'small-q5_1', 'base-q5_1']
 const DEFAULTS = {
   mode: 'voice', // 'voice' = follow my voice, 'talk' = scroll while I talk
   model: 'large-v3-turbo-q5_0', gpu: true, mic: '', sensitivity: 0.5, speed: 2.5,
-  fontSize: 24, barWidth: 640, lines: 3, highlight: '#ffd60a', display: 0, hideFromCapture: true,
-  remote: false, remotePort: 7373, lang: 'en',
+  fontSize: 24, barWidth: 640, lines: 3, fullScreenLayout: 'center', highlight: '#ffd60a', display: 0, hideFromCapture: true,
+  remote: false, remotePort: 7373, lang: 'en', language: 'en',
   keys: {
     toggle: 'CommandOrControl+Shift+Space', back: 'CommandOrControl+Shift+Up', forward: 'CommandOrControl+Shift+Down',
     faster: 'CommandOrControl+Shift+Right', slower: 'CommandOrControl+Shift+Left', hide: 'CommandOrControl+Shift+H',
+    fullscreen: 'CommandOrControl+Shift+F',
   },
 }
 // Hand edits, older and newer versions can leave values this version can't use: those get the default.
@@ -123,6 +143,8 @@ function fixSettings(s) {
   for (const k in DEFAULTS) if (typeof s[k] !== typeof DEFAULTS[k]) s[k] = DEFAULTS[k]
   if (!MODELS.includes(s.model)) s.model = DEFAULTS.model
   if (s.mode !== 'voice' && s.mode !== 'talk') s.mode = DEFAULTS.mode
+  if (!['en', 'zh-CN'].includes(s.language)) s.language = DEFAULTS.language
+  if (!['center', 'wide'].includes(s.fullScreenLayout)) s.fullScreenLayout = DEFAULTS.fullScreenLayout
   if (!Number.isInteger(s.remotePort) || s.remotePort < 1024 || s.remotePort > 65535) s.remotePort = DEFAULTS.remotePort
   return s
 }
@@ -193,23 +215,39 @@ function barBounds() {
 function placeBar() {
   if (!bar) return
   const { top, ...bounds } = barBounds()
-  bar.setBounds(bounds)
+  if (!fullScreenRequested && !bar.isFullScreen()) bar.setBounds(bounds)
   bar.webContents.send('settings', { settings, top })
 }
 
 function openBar() {
+  fullScreenRequested = false
   const { top, ...bounds } = barBounds()
   const b = bar = new BrowserWindow({
     ...bounds, frame: false, transparent: true, resizable: false, movable: false, minimizable: false,
-    maximizable: false, fullscreenable: false, skipTaskbar: true, hasShadow: false, focusable: false,
-    alwaysOnTop: true, show: false, type: isMac ? 'panel' : undefined,
+    maximizable: false, fullscreenable: true, skipTaskbar: true, hasShadow: false, focusable: true,
+    alwaysOnTop: true, show: false,
     webPreferences: { preload, backgroundThrottling: false },
   })
   b.setAlwaysOnTop(true, 'screen-saver') // above fullscreen slideshows
   b.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   b.setContentProtection(settings.hideFromCapture)
   b.loadFile(path.join(dir, 'src/bar.html'))
-  b.once('ready-to-show', () => b.showInactive())
+  b.on('enter-full-screen', () => { fullScreenRequested = true; b.webContents.send('display-mode', true) })
+  b.on('leave-full-screen', () => {
+    fullScreenRequested = false
+    if (isMac) {
+      b.setAlwaysOnTop(true, 'screen-saver')
+      b.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+      app.dock?.show()
+    }
+    b.webContents.send('display-mode', false)
+    placeBar()
+  })
+  b.once('ready-to-show', () => {
+    b.webContents.send('display-mode', b.isFullScreen())
+    if (b.isFullScreen()) { b.show(); b.focus() }
+    else b.showInactive()
+  })
   b.on('closed', () => { if (bar === b) { bar = null; stopSession() } })
   // A crashed bar reloads where it was (bar:init sends barState.pos); a second crash within 10 s ends the session.
   let crashedAt = 0
@@ -277,6 +315,18 @@ function registerKeys() {
 
 function command(name) {
   if (!bar) return
+  if (name === 'fullscreen') {
+    if (fullScreenRequested || bar.isFullScreen()) return bar.setFullScreen(false)
+    fullScreenRequested = true
+    if (isMac) {
+      bar.setAlwaysOnTop(false)
+      bar.setVisibleOnAllWorkspaces(false)
+    }
+    bar.show()
+    bar.focus()
+    bar.setFullScreen(true)
+    return
+  }
   if (name === 'hide') return bar.isVisible() ? bar.hide() : bar.showInactive()
   bar.webContents.send('cmd', name)
 }
@@ -369,7 +419,7 @@ let server = null, remoteError = ''
 const token = crypto.randomBytes(12).toString('hex')
 const clients = new Set()
 
-const remoteScript = () => ({ type: 'script', running: !!session, ...session?.script, fontSize: settings.fontSize })
+const remoteScript = () => ({ type: 'script', running: !!session, ...session?.script, fontSize: settings.fontSize, language: settings.language })
 function broadcast(msg) {
   const data = `data: ${JSON.stringify(msg)}\n\n`
   for (const res of clients) res.write(data)
@@ -389,6 +439,7 @@ function startRemote() {
     const url = URL.parse(req.url, 'http://local')
     if (!url) return reply(400, 'text/plain', 'Bad request')
     if (url.pathname === '/script.js') return reply(200, 'text/javascript', fs.readFileSync(path.join(dir, 'src/script.js')))
+    if (url.pathname === '/i18n.js') return reply(200, 'text/javascript', fs.readFileSync(path.join(dir, 'src/i18n.js')))
     if (url.searchParams.get('t') !== token) return reply(403, 'text/plain', 'Scan the QR code in Goldfish again.')
     if (url.pathname === '/') return reply(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(dir, 'src/remote.html')))
     if (url.pathname === '/events') {
@@ -499,6 +550,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   // The engine reloads on next use.
   if ('model' in patch || 'gpu' in patch || ('mode' in patch && settings.mode !== 'voice')) stopEngine('Switching speech model…')
   if ('model' in patch || 'gpu' in patch) gpuFailed = false
+  broadcast(remoteScript())
   return { settings, failed: 'keys' in patch && session ? registerKeys() : [] }
 })
 
@@ -538,6 +590,7 @@ ipcMain.handle('library:import', async (_e, paths) => {
 
 ipcMain.handle('session:start', (_e, id) => startSession(id))
 ipcMain.handle('session:stop', () => stopSession())
+ipcMain.handle('session:fullscreen', () => command('fullscreen'))
 
 ipcMain.handle('models', () => Object.fromEntries(MODELS.map(m => [m, fs.existsSync(modelPath(m))])))
 const downloads = new Map() // model name -> its download, so asking twice doesn't start it twice
@@ -572,6 +625,7 @@ async function downloadModel(name) {
 // The bar asks for its script (and where to resume after a crash), then streams audio windows here for transcription.
 ipcMain.handle('bar:init', () => ({
   script: session?.script, settings, top: barBounds().top, pos: barState.pos ?? 0,
+  fullscreen: fullScreenRequested || !!bar?.isFullScreen(),
   testAudio: process.env.GOLDFISH_TEST_AUDIO ? fs.readFileSync(process.env.GOLDFISH_TEST_AUDIO) : null,
 }))
 ipcMain.handle('engine:ready', () => ensureEngine())

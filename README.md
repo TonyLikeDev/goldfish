@@ -8,6 +8,8 @@ and stays hidden from screen sharing and recordings (on macOS 15 and later some 
 - **Scroll while I talk**: scrolls at your speed while you speak and pauses when you stop. No speech model needed.
 - **Bar under the webcam**, always on top (even over fullscreen slides). On Windows the bar and the Goldfish window are **hidden from screen sharing and recordings**. On macOS 15 and later some screen recorders and meeting apps can still capture them, so for now share a single window (e.g. your slides), not your whole screen.
 - **Script library**: paste text or import `.docx`, `.txt`, `.md`. The language is detected from the text.
+- **Fullscreen teleprompter**: switch from the floating bar with `Cmd+Shift+F` on macOS or `Ctrl+Shift+F` on Windows. Adjust its font, width and centered or wide layout in Settings.
+- **Interface language**: choose English or Simplified Chinese from the top-right menu. The Chinese fork installs as **Goldfish 中文版** beside the original app and imports its scripts, settings and downloaded speech model on first launch.
 - **Controls**: global shortcuts, mouse/trackpad scroll on the bar, and a **phone remote** (scan a QR code, same Wi-Fi).
 - Private: audio never leaves your computer. No account, no analytics.
 
@@ -34,6 +36,7 @@ On first use of *Follow my voice* Goldfish downloads a speech model (574 MB for 
 | Back / forward one line | Ctrl+Shift+Up / Down | Cmd+Shift+Up / Down |
 | Slower / faster (scroll mode) | Ctrl+Shift+Left / Right | Cmd+Shift+Left / Right |
 | Hide / show the bar | Ctrl+Shift+H | Cmd+Shift+H |
+| Toggle fullscreen teleprompter | Ctrl+Shift+F | Cmd+Shift+F |
 
 All shortcuts can be changed in Settings. Use headphones in calls if you use *Scroll while I talk*,
 otherwise other people's voices from your speakers also scroll the bar.

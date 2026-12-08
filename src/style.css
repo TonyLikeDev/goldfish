@@ -22,6 +22,7 @@ button:hover { background: var(--hover) }
 button.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 600; padding: 7px 18px }
 button.primary:hover { background: var(--accent-strong) }
 button.primary.stop { background: var(--danger); color: #fff }
+button:disabled { cursor: default; opacity: .45 }
 button.ghost { border-color: transparent; background: none; color: var(--muted) }
 button.ghost:hover { color: var(--text); background: var(--hover) }
 button.danger:hover { color: var(--danger-fg) }
@@ -49,6 +50,7 @@ header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; bord
 #live.on { color: var(--ok) }
 #live.paused, #live.busy { color: var(--warn) }
 #live.error { color: var(--danger-fg) }
+#language { max-width: 108px; padding: 5px 6px; font-size: 12px }
 
 /* library */
 main { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 0 }

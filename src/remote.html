@@ -41,6 +41,7 @@
 </nav>
 <script type="module">
 import { tokenize } from '/script.js'
+import { applyLanguage } from '/i18n.js'
 
 const token = new URLSearchParams(location.search).get('t')
 const $ = id => document.getElementById(id)
@@ -50,10 +51,11 @@ for (const b of document.querySelectorAll('[data-do]')) {
   b.onclick = () => fetch(`/cmd?t=${token}&do=${b.dataset.do}`, { method: 'POST' })
 }
 
-function load({ running, text, lang }) {
+function load({ running, text, lang, language = 'en' }) {
+  applyLanguage(document, language)
   $('msg').hidden = running
   $('msg').textContent = 'Press Start in Goldfish to begin.'
-  document.documentElement.lang = lang && lang !== 'auto' ? lang : 'en' // right font for kanji
+  if (lang && lang !== 'auto') $('text').lang = lang // right font for kanji without changing the interface language
   spans = []
   shown = -1
   if (!running) return $('text').replaceChildren()
