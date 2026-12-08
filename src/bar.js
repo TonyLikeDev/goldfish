@@ -118,11 +118,12 @@ api.on('display-mode', full => { fullscreen = full; applyStyle() })
 
 $('exit-fullscreen').onclick = () => api.invoke('session:fullscreen')
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && fullscreen) {
+  if (e.key === 'Escape') {
     e.preventDefault()
-    api.invoke('session:fullscreen')
+    api.invoke('session:stop')
   }
 })
+$('stop-prompter').onclick = () => api.invoke('session:stop')
 
 let wheel = 0
 addEventListener('wheel', e => {

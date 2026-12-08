@@ -1,6 +1,6 @@
 {
   "name": "goldfish",
-  "productName": "Goldfish",
+  "productName": "Goldfish 中文版",
   "version": "0.1.0",
   "description": "Open-source teleprompter that follows your voice. Windows & macOS.",
   "author": "Goldfish contributors",
@@ -23,7 +23,7 @@
     "electron-builder": "26.15.3"
   },
   "build": {
-    "appId": "app.goldfish.teleprompter",
+    "appId": "app.goldfish.teleprompter.zh",
     "publish": "github",
     "files": [
       "main.js",

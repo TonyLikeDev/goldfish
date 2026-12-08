@@ -9,7 +9,7 @@ and stays hidden from screen sharing and recordings (on macOS 15 and later some 
 - **Bar under the webcam**, always on top (even over fullscreen slides). On Windows the bar and the Goldfish window are **hidden from screen sharing and recordings**. On macOS 15 and later some screen recorders and meeting apps can still capture them, so for now share a single window (e.g. your slides), not your whole screen.
 - **Script library**: paste text or import `.docx`, `.txt`, `.md`. The language is detected from the text.
 - **Fullscreen teleprompter**: switch from the floating bar with `Cmd+Shift+F` on macOS or `Ctrl+Shift+F` on Windows. Adjust its font, width and centered or wide layout in Settings.
-- **Interface language**: choose English or Simplified Chinese from the top-right menu.
+- **Interface language**: choose English or Simplified Chinese from the top-right menu. The Chinese fork installs as **Goldfish 中文版** beside the original app and imports its scripts, settings and downloaded speech model on first launch.
 - **Controls**: global shortcuts, mouse/trackpad scroll on the bar, and a **phone remote** (scan a QR code, same Wi-Fi).
 - Private: audio never leaves your computer. No account, no analytics.
 

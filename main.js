@@ -34,6 +34,25 @@ if (!app.requestSingleInstanceLock()) app.quit()
 // ---------- storage: JSON files in the user data folder ----------
 
 const dataFile = name => path.join(app.getPath('userData'), name)
+// The Chinese fork has its own app/user-data identity, but carries over the existing scripts,
+// settings and downloaded speech models once so it can run beside the original Goldfish.app.
+function migrateOriginalProfile() {
+  const target = app.getPath('userData')
+  const source = path.join(app.getPath('appData'), 'Goldfish')
+  if (path.resolve(target) === path.resolve(source)) return
+  fs.mkdirSync(target, { recursive: true })
+  for (const name of ['settings.json', 'settings.json.bak', 'library.json', 'library.json.bak']) {
+    const from = path.join(source, name), to = path.join(target, name)
+    if (!fs.existsSync(to) && fs.existsSync(from)) {
+      try { fs.copyFileSync(from, to) } catch (e) { console.error(`Couldn't migrate ${name}:`, e) }
+    }
+  }
+  const modelsFrom = path.join(source, 'models'), modelsTo = path.join(target, 'models')
+  if (!fs.existsSync(modelsTo) && fs.existsSync(modelsFrom)) {
+    try { fs.symlinkSync(modelsFrom, modelsTo, 'dir') } catch (e) { console.error("Couldn't migrate speech models:", e) }
+  }
+}
+migrateOriginalProfile()
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 let notices = [] // for the editor's banner, held until it asks for its settings
 

@@ -25,10 +25,13 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   #status.error { color: #ff6961 }
   #status:not(:empty) ~ #progress { display: none }
-  #fullscreen-controls { position: absolute; z-index: 2; top: 12px; right: 16px }
+  #fullscreen-controls { display: flex; gap: 8px; position: absolute; z-index: 2; top: 12px; right: 16px }
   #exit-fullscreen { padding: 9px 14px; border: 1px solid rgb(255 255 255 / .2); border-radius: 8px;
     background: rgb(48 48 52 / .92); color: #fff; font: 500 14px/1.2 system-ui, sans-serif; cursor: pointer }
+  #stop-prompter { padding: 9px 14px; border: 1px solid rgb(255 255 255 / .2); border-radius: 8px;
+    background: rgb(90 35 35 / .92); color: #fff; font: 500 14px/1.2 system-ui, sans-serif; cursor: pointer }
   #exit-fullscreen:hover { background: #55555a }
+  #stop-prompter:hover { background: #a33 }
   body.fullscreen, body.fullscreen #bar { background: #09090b }
   body.fullscreen #bar { border-radius: 0 }
   body.fullscreen #fullscreen-controls { top: 20px; right: 24px }
@@ -43,7 +46,10 @@
 </head>
 <body>
 <div id="bar">
-  <div id="fullscreen-controls"><button id="exit-fullscreen" type="button" aria-label="Exit full screen">Exit full screen ×</button></div>
+  <div id="fullscreen-controls">
+    <button id="exit-fullscreen" type="button" aria-label="Toggle full screen">Full screen ⛶</button>
+    <button id="stop-prompter" type="button" aria-label="Stop prompting">Stop prompting ×</button>
+  </div>
   <div id="view"><div id="text"></div></div>
   <div id="status"></div>
   <div id="progress"></div>
